@@ -7,3 +7,5 @@ The way the language will be running may differ too. Since I saw an implementati
 ## Goals
 My goal is to finally learn how to make parsers, ASTs, etc., and integrate this knowledge into my projects, where I would love to have an REPL running a VM that interprets a language created by me.
 For some reason, I always stop my projects when I have to make some parser; so I hope this will fix it.
+
+`book: https://www.buildyourownlisp.com/contents`
