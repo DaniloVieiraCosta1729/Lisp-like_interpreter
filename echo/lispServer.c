@@ -9,6 +9,7 @@ typedef struct {int finished, index, length; char condition;} Iterator; // finis
     } while(0)
 
 #define TEMPLATE_MSG "Command: "
+#define SOCKET_PATH "unixSocket"
 #define BUFFER_SIZE 512
 static char buffer[BUFFER_SIZE] = {0};
 static char answer[BUFFER_SIZE] = {0};
@@ -22,7 +23,7 @@ int findQuit(const char * request);
 
 int main(void)
 {
-    server("temp");
+    server(SOCKET_PATH);
 
     return 0;
 }
