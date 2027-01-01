@@ -3,6 +3,7 @@
 #include <sys/un.h>
 #include <assert.h>
 #include <string.h>
+#include <unistd.h>
 
 #define SOCKET_PATH "unixSocket"
 #define BUFFER_SIZE 512
@@ -13,24 +14,30 @@ static char answer[BUFFER_SIZE] = {0};
 void requestCommand(int socketFD, const char * command, char * response);
 void runREPL();
 
-voi runREPL()
+int main(void)
+{
+    runREPL();
+    return 0;
+}
+
+void runREPL()
 {
     int we;
-    assert((we = socket(AF_UNIX, SOCK_SEQPACKET | SOCK_CLOEXEC, 0)) == 0);
+    assert((we = socket(AF_UNIX, SOCK_STREAM, 0)) >= 0);
 
     struct sockaddr_un our_addr = {0};
     our_addr.sun_family = AF_UNIX;
     strncpy(our_addr.sun_path, SOCKET_PATH, sizeof(our_addr.sun_path) - 1);
     socklen_t our_addr_len = sizeof(our_addr);
 
-    assert(connect(we, (struct sockaddr *)&our_addr, our_addr_len));
+    assert(connect(we, (struct sockaddr *)&our_addr, our_addr_len) == 0);
 
     printf("Attempting connection...\n");
 
     for(;;)
     {
         printf("\e[1;34;10;10;245m>>\e[0m  ");
-        if(fgets(buffer, BUFFER_SIZE, stdin)) {continue;}
+        if(!fgets(buffer, BUFFER_SIZE, stdin)) {break;}
 
         write(we, buffer, strlen(buffer));
 
@@ -44,6 +51,4 @@ voi runREPL()
     }
 
     close(we);
-
-    return 0;
 }

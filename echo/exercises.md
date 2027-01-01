@@ -7,4 +7,5 @@ This version reads from stdin and prints the answer in stdout. No server in this
 
 ## Version 02
 
-This version send the expression to a server, waits for the answer and then prints the answer to the stdout. (finishing...)
+This version send the expression to a server, waits for the answer and then prints the answer to the stdout.
+![alt text](image-1.png)

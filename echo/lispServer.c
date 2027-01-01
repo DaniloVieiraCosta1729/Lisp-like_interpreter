@@ -2,6 +2,8 @@
 #include <sys/un.h>
 #include <string.h>
 #include <assert.h>
+#include <unistd.h>
+#include <stdio.h>
 
 typedef struct {int finished, index, length; char condition;} Iterator; // finished {0 means NO, 1 means YES}
 #define SET_ITERATOR_NULL(ptr) do {\
@@ -30,12 +32,12 @@ int main(void)
 
 void server(const char * socketPath)
 {
-    int server = socket(AF_UNIX, SOCK_SEQPACKET | SOCK_CLOEXEC, 0);
-    assert(server > 3);
+    int server = socket(AF_UNIX, SOCK_STREAM, 0);
+    assert(server >= 0);
 
     struct sockaddr_un addrServer = {0};
         addrServer.sun_family = AF_UNIX;
-        strncpy(addrServer.sun_family, "temp.sock", sizeof(addrServer.sun_path) - 1);
+        strncpy(addrServer.sun_path, socketPath, sizeof(addrServer.sun_path) - 1);
     socklen_t sLen = sizeof(addrServer);
 
     assert(bind(server, (struct sockaddr *)&addrServer, sLen) == 0);
@@ -48,11 +50,13 @@ void server(const char * socketPath)
     int replOn = 1;
     while(replOn)
     {
+        SET_ITERATOR_NULL(&iterator);
         replOn = REPL(client);
     }
 
     close(client);
     close(server);
+    unlink(SOCKET_PATH);
 }
 
 void setNewLine(const char * b, Iterator * iterator)
@@ -131,7 +135,7 @@ int findQuit(const char * request)
     int qLen = strlen(".quit");
     if(qLen > rLen) {return 1;}
     
-    for (size_t i = 0; i < rLen - qLen; i++)
+    for (size_t i = 0; i <= rLen - qLen; i++)
     {
         if(!strncmp(request + i, ".quit", qLen)) {return 0;}
     }
