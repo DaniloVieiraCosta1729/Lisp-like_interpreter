@@ -8,17 +8,23 @@ typedef struct {int finished, index, length; char condition;} Iterator; // finis
         memset(ptr, 0, sizeof(*ptr));\
     } while(0)
 
+#define TEMPLATE_MSG "Command: "
 #define BUFFER_SIZE 512
 static char buffer[BUFFER_SIZE] = {0};
+static char answer[BUFFER_SIZE] = {0};
+static Iterator iterator = {0};
 
 void server(const char * socketPath);
 void setNewLine(const char * b, Iterator * iterator);
-void sendLine(int clientFD, const char * source, Iterator * iterator);
-void REPL(int clientFD, const char * b);
+void sendLine(int clientFD, Iterator * iterator);
+int REPL(int clientFD);
+int findQuit(const char * request);
 
 int main(void)
 {
     server("temp");
+
+    return 0;
 }
 
 void server(const char * socketPath)
@@ -38,13 +44,14 @@ void server(const char * socketPath)
     client = accept(server, NULL, NULL);
     assert(client > 3);
 
-    for(;;)
+    int replOn = 1;
+    while(replOn)
     {
-        memset(buffer, 0, BUFFER_SIZE);
-        read(client, buffer, BUFFER_SIZE - 1);
-
-        REPL(client, buffer);
+        replOn = REPL(client);
     }
+
+    close(client);
+    close(server);
 }
 
 void setNewLine(const char * b, Iterator * iterator)
@@ -79,14 +86,54 @@ void setNewLine(const char * b, Iterator * iterator)
     iterator->index = nextLine + 2;
 }
 
-void sendLine(int clientFD, const char * source, Iterator * iterator)
+void sendLine(int clientFD, Iterator * iterator)
 {
     if(iterator->finished == 1) {return;}
 
-    send(clientFD, source + iterator->index, iterator->length, 0);
+    int start = iterator->index;
+    sprintf(answer, "%s",TEMPLATE_MSG);
+    for (size_t i = 0; i < iterator->length; i++)
+    {
+        answer[strlen(TEMPLATE_MSG) + i] = buffer[i + start]; // next time i'll check the bouderies.
+    }    
+
+    send(clientFD, answer, strlen(answer), 0);
+    memset(answer, 0, BUFFER_SIZE);
 }
 
-void REPL(int clientFD, const char * b)
+int REPL(int clientFD)
 {
-    se
+    int result = 1;
+
+    memset(buffer, 0, BUFFER_SIZE);
+    read(clientFD, buffer, BUFFER_SIZE - 1);
+
+    result = findQuit(buffer);
+    
+    while (!iterator.finished)
+    {
+        setNewLine(buffer, &iterator);
+        if (iterator.finished)
+        {
+            return result;
+        }
+        
+        sendLine(clientFD, &iterator);        
+    }    
+
+    return result;
+}
+
+int findQuit(const char * request)
+{
+    int rLen = strlen(request);
+    int qLen = strlen(".quit");
+    if(qLen > rLen) {return 1;}
+    
+    for (size_t i = 0; i < rLen - qLen; i++)
+    {
+        if(!strncmp(request + i, ".quit", qLen)) {return 0;}
+    }
+
+    return 1;        
 }
